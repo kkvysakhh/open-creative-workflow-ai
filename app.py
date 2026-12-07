@@ -73,14 +73,16 @@ if "guest_mode" not in st.session_state:
 if "guest_tasks" not in st.session_state:
     st.session_state.guest_tasks = []
 
+
 try:
     user = get_user()
-except Exception:
-    st.error(
-        "Database connection unavailable. "
-        "Check the application configuration."
+except Exception as error:
+    st.error("Database connection unavailable.")
+    st.warning(
+        f"Diagnostic error type: {type(error).__name__}"
     )
     st.stop()
+
 
 if user is None and not st.session_state.guest_mode:
     show_authentication()

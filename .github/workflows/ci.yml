@@ -1,0 +1,60 @@
+name: Workflow tests
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install exact tested dependencies
+        run: |
+          python -m pip install -r requirements-lock.txt
+          python -m pip check
+      - name: Run regression and headless interface tests
+        run: python -m unittest discover -v
+      - name: Compile Python modules
+        run: python -m compileall -q .
+  sql-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: workflow_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d workflow_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Apply fresh schema and test isolated synthetic identities
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          for file in sql/ci_auth_stub.sql schema_v10_fresh.sql migration_v07.sql sql/test_workspace_rls.sql; do
+            docker exec -i "$PG_CONTAINER" psql -U postgres -d workflow_test -v ON_ERROR_STOP=1 < "$file"
+          done
+          if docker exec -i "$PG_CONTAINER" psql -U postgres -d workflow_test -v ON_ERROR_STOP=1 < schema_v10_fresh.sql > /tmp/fresh-refusal.log 2>&1; then
+            echo "ERROR: fresh schema unexpectedly accepted existing database"; exit 1
+          fi
+          grep -q "Existing workspace schema detected" /tmp/fresh-refusal.log

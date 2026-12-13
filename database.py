@@ -44,6 +44,8 @@ def get_tasks():
         )
 
         batch = response.data or []
+        if any(str(row.get("user_id")) != str(user.id) for row in batch):
+            raise PermissionError("Task data is outside the authorized workspace.")
         records.extend(batch)
 
         if len(batch) < page_size:

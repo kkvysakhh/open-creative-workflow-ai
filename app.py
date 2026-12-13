@@ -100,7 +100,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.5")
+st.caption("Creative Work Tracker | v0.6")
 
 if is_guest:
     st.info(
@@ -631,6 +631,80 @@ if "notice" in st.session_state:
 
 
 # -----------------------------
+# Automated workflow reporting (v0.6)
+# -----------------------------
+
+from calendar import monthrange
+from datetime import timedelta
+from reporting_engine import build_report, executive_summary, attention_csv
+
+with st.expander("Automated Workflow Reporting | v0.6", expanded=True):
+    st.caption("Read-only report of the current workspace. Date ranges filter deadlines, not task creation or completion history. Nothing is sent automatically.")
+    report_cols = st.columns(2)
+    report_today = report_cols[0].date_input("Deadline reference date", value=date.today(), key="v06_reference")
+    report_scope = report_cols[1].selectbox("Report deadline window", ["All deadlines", "Reference day", "Reference week", "Reference month", "Custom date range"], key="v06_scope")
+    report_start = report_end = None
+    if report_scope == "Reference day":
+        report_start = report_end = report_today
+    elif report_scope == "Reference week":
+        report_start = report_today - timedelta(days=report_today.weekday())
+        report_end = report_start + timedelta(days=6)
+    elif report_scope == "Reference month":
+        report_start = report_today.replace(day=1)
+        report_end = report_today.replace(day=monthrange(report_today.year, report_today.month)[1])
+    elif report_scope == "Custom date range":
+        dates = st.columns(2)
+        report_start = dates[0].date_input("Report start deadline", value=report_today, key="v06_start")
+        report_end = dates[1].date_input("Report end deadline", value=report_today, key="v06_end")
+    try:
+        report = build_report(tasks, today=report_today, start=report_start, end=report_end)
+    except ValueError as error:
+        st.warning(str(error))
+    else:
+        c = report["counts"]
+        st.caption("Deadline reference: " + report["as_of"] + " | " + (f"Inclusive deadline window: {report_start} to {report_end}" if report_start is not None else "All deadlines"))
+        metrics = st.columns(4)
+        metrics[0].metric("Report total", c["total"])
+        metrics[1].metric("Report completed", c["completed"])
+        metrics[2].metric("Report open", c["open"])
+        rate = report["completion_rate"]
+        metrics[3].metric("Report completion rate", "N/A" if rate is None else f"{rate:.1f}%")
+        alerts = st.columns(5)
+        alerts[0].metric("Overdue open", c["overdue"])
+        alerts[1].metric("Due today", c["due_today"])
+        alerts[2].metric("Due next 3 days", c["due_soon"])
+        alerts[3].metric("Unassigned open", c["unassigned"])
+        alerts[4].metric("High-priority open", c["high_priority"])
+        if c["missing_deadline"] or c["unknown_status"] or report["excluded_undated"]:
+            st.warning(f"Data quality: {c['missing_deadline']} missing/invalid deadlines, {c['unknown_status']} unknown statuses, {report['excluded_undated']} undated records excluded by the deadline filter.")
+        st.markdown("**Executive Summary**")
+        summary = executive_summary(report)
+        st.text(summary)
+        if c["total"]:
+            charts = st.columns(2)
+            with charts[0]:
+                st.markdown("**Report Status Breakdown**")
+                st.bar_chart(pd.Series(report["status_counts"], name="Tasks"))
+            with charts[1]:
+                st.markdown("**Report Category Breakdown**")
+                st.bar_chart(pd.Series(report["category_counts"], name="Tasks"))
+            st.markdown("**Report Team Workload**")
+            st.dataframe(pd.DataFrame(report["team"]), hide_index=True)
+        else:
+            st.info("No task records match this deadline window.")
+        st.markdown(f"**Works Requiring Attention ({len(report['attention'])})**")
+        st.caption("One row per record. Multiple warning reasons are possible; alert counts can overlap.")
+        if report["attention"]:
+            attention_rows = [{**row, "Reasons": "; ".join(row["Reasons"])} for row in report["attention"]]
+            st.dataframe(pd.DataFrame(attention_rows), hide_index=True)
+        else:
+            st.success("No attention items in this report window.")
+        downloads = st.columns(2)
+        downloads[0].download_button("Download Executive Summary", summary.encode("utf-8"), file_name=f"workflow_summary_{report['as_of']}.txt", mime="text/plain", key="v06_summary_download")
+        downloads[1].download_button("Download Attention CSV", attention_csv(report).encode("utf-8"), file_name=f"workflow_attention_{report['as_of']}.csv", mime="text/csv", key="v06_attention_download")
+
+
+# -----------------------------
 # Dashboard and filters
 # -----------------------------
 
@@ -857,7 +931,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.5 | MIT License"
+    "v0.6 | MIT License"
 )
 
 

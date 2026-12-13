@@ -67,32 +67,29 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 | test_assignment_engine.py | Assignment engine regression tests |
 | test_reporting_engine.py | Reporting engine regression tests |
 | data/sample_tasks.csv | Fictional sample work records |
-| requirements.txt | Python dependencies |
+| requirements.txt | Exact direct Python dependencies for hosting |
+| requirements-lock.txt | Full Python 3.12/Linux dependency lock |
+| schema_v10_fresh.sql | Fresh-only tasks schema and ownership policies |
+| .github/workflows/ci.yml | Python regressions and isolated PostgreSQL tests |
+| session_guard.py | Private session identity reset |
+| docs/INSTALLATION.md | Guest and fresh Supabase installation instructions |
 
 ## Run locally
 
-Use Python 3.11 or a compatible newer version. Clone this repository and install the dependencies:
+The v1.0 development candidate targets Python 3.12 and includes an exact dependency lock, credential-free guest mode and a fresh-install schema. Follow the [installation guide](docs/INSTALLATION.md) for local setup or an optional new Supabase workspace. The live public release remains v0.9.0 until the v1.0 readiness checks pass.
 
-    git clone https://github.com/kkvysakhh/open-creative-workflow-ai.git
-    cd open-creative-workflow-ai
-    python -m pip install -r requirements.txt
+    python -m pip install -r requirements-lock.txt
+    python -m streamlit run app.py
 
-The app expects a configured Supabase project with email authentication and a tasks table with per-user row-level security. A complete standalone base tasks schema migration is not yet published. If you already have a compatible project, review and apply [migration_v07.sql](migration_v07.sql) once through your own Supabase SQL editor after checking backups, schema compatibility and permissions. Do not rerun it against a database where the artwork table already exists. This migration adds artwork storage without changing existing task policies. Then configure local Streamlit secrets (.streamlit/secrets.toml) using placeholders below, replacing them only on your own machine:
-
-    SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
-    SUPABASE_KEY = "YOUR-PUBLISHABLE-OR-ANON-KEY"
-
-Never commit credentials, private data, or a service-role key. Keep row-level security enabled. Use the hosted guest demo if you do not yet have a compatible secure project.
-
-    streamlit run app.py
+Never commit credentials or confidential data; never apply the fresh schema to an existing database. See the [v1.0 release checklist](docs/V1_RELEASE_CHECKLIST.md).
 
 ## Automated checks
 
-Run the reproducible standard-library tests:
+Run the full regression suite (including headless Streamlit interface tests):
 
-    python -m unittest test_assignment_engine test_reporting_engine test_artwork_engine test_artwork_ui test_deadline_engine test_deadline_ui test_workflow_assistant test_workflow_assistant_ui -v
+    python -m unittest discover -v
 
-The 148 checks comprise 16 assignment, 18 reporting, 27 artwork engine, 5 mocked artwork interface/storage, 33 deadline engine, 13 mocked deadline UI/scope, 21 assistant engine and 15 mocked assistant interface/scope tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
+The v0.9 baseline of 148 checks comprises 16 assignment, 18 reporting, 27 artwork engine, 5 mocked artwork interface/storage, 33 deadline engine, 13 mocked deadline UI/scope, 21 assistant engine and 15 mocked assistant interface/scope tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
 
 The v0.7 live verification exercised a two-revision proof, feedback, approval and delivery workflow in guest and authenticated modes. Seven confirmed artwork events were verified in the database for one fictional authenticated task. Transactional database checks with two authenticated identity contexts verified isolation, invalid transitions, anonymous denial and append-only grants; test fixtures in that transaction were rolled back. Live regression checks covered manual tasks, sample and CSV imports, classification, assignment, filters, reporting and downloads. These are functional checks, not adoption or production-load metrics.
 
@@ -132,7 +129,7 @@ The v0.9 live verification on 13 December 2026 exercised all five assistant mode
 - [v0.7.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.7.0) — Artwork revisions, human proof approval, delivery reference tracking and secure persistent artwork history.
 - [v0.8.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.8.0) — Intelligent deadline management and workflow alerts.
 - [v0.9.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.9.0) — AI-Powered Workflow Assistant: unified local analysis and read-only recommendations.
-- Next: v1.0 — Reproducible and reliable open-source foundation (planned). Publish a reviewed fresh-install database schema and setup guide, add repeatable CI tests, improve accessible onboarding and documentation, and conduct guest/authenticated regression and two-identity RLS checks. Keep existing live database and approval controls unchanged unless a specific migration is reviewed and approved. Release only after the readiness checks pass.
+- Next: v1.0 — Reproducible and reliable open-source foundation (in development). Publish a reviewed fresh-install database schema and setup guide, add repeatable CI tests, improve accessible onboarding and documentation, and conduct guest/authenticated regression and two-identity RLS checks. Keep existing live database and approval controls unchanged unless a specific migration is reviewed and approved. Release only after the readiness checks pass.
 - Future — Historical status analytics, persistent team configuration, visual exports, and accessibility improvements.
 
 ## Contributing

@@ -75,32 +75,29 @@ if "guest_tasks" not in st.session_state:
 
 
 
-try:
-    user = get_user()
-except Exception as error:
-    st.error("Database connection unavailable.")
-    st.warning(f"Error type: {type(error).__name__}")
+from session_guard import reset_for_identity
 
-    attribute = getattr(error, "name", None)
-    obj = getattr(error, "obj", None)
+# Explicit guest mode is local-only and must not initialize Supabase.
+user = None
+auth_available = True
+if not st.session_state.guest_mode:
+    try:
+        user = get_user()
+    except Exception:
+        # Missing or invalid config should not prevent an offline demo.
+        auth_available = False
 
-    if isinstance(attribute, str) and attribute.isidentifier():
-        st.code(f"Missing attribute: {attribute}")
-
-    st.code(f"Object type: {type(obj).__name__}")
-    st.stop()
-
-
-
+if reset_for_identity(st.session_state, getattr(user, "id", None)):
+    st.rerun()
 
 if user is None and not st.session_state.guest_mode:
-    show_authentication()
+    show_authentication(auth_available=auth_available)
     st.stop()
 
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.9 preview")
+st.caption("Creative Work Tracker | v1.0 development preview")
 
 if is_guest:
     st.info(
@@ -293,6 +290,29 @@ def import_records(records):
     get_client().table("tasks").insert(
         payload
     ).execute()
+
+
+# -----------------------------
+# Workspace onboarding
+# -----------------------------
+with st.expander("Quick start — how to use this workspace", expanded=is_guest and not st.session_state.guest_tasks):
+    st.markdown(
+        "1. Create a work request or load fictional demo data.\n"
+        "2. Review task suggestions and assign work only after approval.\n"
+        "3. Explore the workflow assistant, reports, deadline alerts and artwork history.\n"
+        "4. Use the sidebar to import data; download reports from their corresponding panels."
+    )
+    if is_guest:
+        st.caption("Demo records and artwork history are temporary. Loading demo data replaces existing guest records; it never writes to Supabase.")
+        if not st.session_state.guest_tasks and st.button("Start with fictional demo data", key="v10_start_demo"):
+            try:
+                import_records(validate_data(pd.read_csv(SAMPLE_FILE)))
+                st.session_state.notice = "Demo data loaded."
+                st.rerun()
+            except Exception:
+                st.error("Unable to load the fictional demo data.")
+    else:
+        st.caption("Signed-in records are private to this account. Use demo data only if you intend to add fictional records to your workspace.")
 
 
 # -----------------------------
@@ -950,7 +970,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.9 preview | MIT License"
+    "v1.0 development preview | MIT License"
 )
 
 

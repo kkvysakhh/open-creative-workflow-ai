@@ -14,11 +14,15 @@ LABELS = {
 
 
 def read_history(client, owner, task_id):
+    if not owner:
+        raise PermissionError("An authenticated owner is required.")
     rows = []
     while True:
         batch = (client.table(TABLE).select("*").eq("user_id", owner)
                  .eq("task_id", task_id).order("sequence")
                  .range(len(rows), len(rows) + 499).execute().data or [])
+        if any(str(row.get("user_id")) != str(owner) or str(row.get("task_id")) != str(task_id) for row in batch):
+            raise PermissionError("Artwork data is outside the authorized workspace.")
         rows.extend(batch)
         if len(batch) < 500:
             break

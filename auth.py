@@ -60,9 +60,18 @@ def logout():
         st.session_state.clear()
 
 
-def show_authentication():
+def show_authentication(auth_available=True):
     st.title("Open Creative Workflow AI")
     st.caption("Secure Creative Workspace")
+
+    st.caption("Try the fictional guest workspace without an account, or sign in to keep your own records.")
+    if not auth_available:
+        st.info("Private workspace configuration is unavailable. The guest demo works without database credentials. See the README setup guide to enable sign-in.")
+        if st.button("Continue as Guest"):
+            st.session_state.clear()
+            st.session_state.guest_mode = True
+            st.rerun()
+        return
 
     login_tab, signup_tab = st.tabs([
         "Login",
@@ -153,5 +162,6 @@ def show_authentication():
     st.divider()
 
     if st.button("Continue as Guest"):
+        st.session_state.clear()
         st.session_state.guest_mode = True
         st.rerun()

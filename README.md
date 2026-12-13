@@ -2,7 +2,7 @@
 
 An early-stage open-source toolkit for creative teams, designers, marketing professionals and small businesses. It combines a practical work tracker, local machine-learning classification, explainable task assignment, automated workflow reporting, artwork revision and approval management, explainable deadline and workload alerts, and a unified local workflow assistant with human oversight.
 
-**Current release: v0.9.0 — AI-Powered Workflow Assistant**
+**Current release: v1.0.0 — Reproducible and reliable open-source foundation**
 
 [Try the live Streamlit app](https://open-creative-workflow-ai.streamlit.app/) · [Versioned releases](https://github.com/kkvysakhh/open-creative-workflow-ai/releases) · [MIT License](LICENSE)
 
@@ -27,7 +27,7 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 ## Quick start: try the live app
 
 1. Open the [live application](https://open-creative-workflow-ai.streamlit.app/).
-2. Choose **Continue as Guest** to explore without creating an account. Use fictional data only. Confirm data import in the sidebar and select **Load Demo Data** for a sample workspace.
+2. Choose **Continue as Guest** to explore without creating an account. Use fictional data only. Select **Start with fictional demo data** for a sample workspace, or confirm data import in the sidebar and select **Load Demo Data**.
 3. Use **Create a Work Request**, or describe work in **AI Work Request Assistant** and review and approve its suggestion.
 4. Select an unassigned Pending task in **Intelligent Task Assignment**. Review candidates, choose one and explicitly approve assignment.
 5. Open **Automated Workflow Reporting**, choose a deadline reference date and window, and review the summary, attention items, charts and downloads.
@@ -76,7 +76,7 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 
 ## Run locally
 
-The v1.0 development candidate targets Python 3.12 and includes an exact dependency lock, credential-free guest mode and a fresh-install schema. Follow the [installation guide](docs/INSTALLATION.md) for local setup or an optional new Supabase workspace. The live public release remains v0.9.0 until the v1.0 readiness checks pass.
+v1.0 includes an exact dependency lock for Python 3.12/Linux, credential-free guest mode and a fresh-install schema. GitHub CI also verifies Python 3.14 compatibility, including the Streamlit hosting environment. Follow the [installation guide](docs/INSTALLATION.md) for local setup or an optional new Supabase workspace.
 
     python -m pip install -r requirements-lock.txt
     python -m streamlit run app.py
@@ -96,6 +96,8 @@ The v0.7 live verification exercised a two-revision proof, feedback, approval an
 The v0.8 live verification on 13 December 2026 loaded 15 fictional tasks (5 completed, 10 open); the default alert window showed 2 Critical and 2 High alerts. Changing the lookahead and severity filter worked. A fictional guest proof submission produced a review alert. The existing authenticated workspace loaded its stored records and delivered artwork history without exposing guest records. The owner confirmed the account test. Automated scope tests passed; a fresh two-account live RLS test was not repeated for v0.8. No database migration or changes to existing RLS policies were required.
 
 The v0.9 live verification on 13 December 2026 exercised all five assistant modes with 15 fictional guest tasks (5 completed, 10 open). Summary and alert counts matched prior modules, workload threshold changes worked, and request planning and unassigned-task review produced recommendations without saving records. The authenticated workspace displayed only its stored tasks and existing artwork history rather than guest data. Unapproved creation and assignment were blocked through the existing controls; the guest dataset remained at 15 tasks. Automated isolation tests passed. A fresh two-account live RLS test was not repeated, and database configuration was unchanged.
+
+The v1.0 verification on 13 December 2026 passed all 159 Python regression tests, including headless interface and workspace-session checks. GitHub Actions passed the Python 3.12, Python 3.14 and disposable PostgreSQL RLS jobs on main. Production RLS was enabled on tasks and artwork events; a two-account SQL read-isolation check passed. The deployed application loaded the 15 fictional demo records, classified a sample social-media request, blocked unapproved creation and assignment, and created one temporary task only after approval. A signed-in workspace successfully retrieved its existing stored records after redeployment. Production write-isolation enforcement was tested in disposable CI, not by modifying production records. These are verification results, not evidence of user adoption or independent security certification. [CI evidence](https://github.com/kkvysakhh/open-creative-workflow-ai/actions/runs/49090539807).
 
 ## Security, privacy and human oversight
 
@@ -129,7 +131,7 @@ The v0.9 live verification on 13 December 2026 exercised all five assistant mode
 - [v0.7.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.7.0) — Artwork revisions, human proof approval, delivery reference tracking and secure persistent artwork history.
 - [v0.8.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.8.0) — Intelligent deadline management and workflow alerts.
 - [v0.9.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.9.0) — AI-Powered Workflow Assistant: unified local analysis and read-only recommendations.
-- Next: v1.0 — Reproducible and reliable open-source foundation (in development). Publish a reviewed fresh-install database schema and setup guide, add repeatable CI tests, improve accessible onboarding and documentation, and conduct guest/authenticated regression and two-identity RLS checks. Keep existing live database and approval controls unchanged unless a specific migration is reviewed and approved. Release only after the readiness checks pass.
+- v1.0.0 — Reproducible open-source foundation: exact dependency lock, fresh-install schema and guide, Python 3.12/3.14 and PostgreSQL CI, improved onboarding, guest/authenticated checks and two-identity production read-isolation verification. No production database migration.
 - Future — Historical status analytics, persistent team configuration, visual exports, and accessibility improvements.
 
 ## Contributing

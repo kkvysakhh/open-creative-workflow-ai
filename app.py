@@ -97,7 +97,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v1.0 development preview")
+st.caption("Creative Work Tracker | v1.0.0")
 
 if is_guest:
     st.info(
@@ -970,7 +970,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v1.0 development preview | MIT License"
+    "v1.0.0 | MIT License"
 )
 
 

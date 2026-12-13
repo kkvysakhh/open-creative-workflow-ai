@@ -1,4 +1,4 @@
-# Fresh installation (v1.0 development)
+# Fresh installation (v1.0.0)
 
 ## Try it locally without an account
 
@@ -17,7 +17,7 @@ python -m streamlit run app.py
 On Windows, replace the venv creation and activation commands with
 `py -3.12 -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerShell.
 The lock was generated on Python 3.12/Linux; equivalent installs on other OSes
-should be tested before claiming support. Open the local URL shown by Streamlit,
+should be tested before claiming support. Python 3.14 is also verified by the Linux CI matrix. Open the local URL shown by Streamlit,
 choose Continue as Guest and load fictional demo data. No Supabase credentials
 or external AI API are required for guest mode.
 
@@ -41,8 +41,8 @@ Use only the project's publishable or legacy anon key, **never** a service-role
 or secret key. For Streamlit hosting, enter these same fields in the app's
 private Secrets settings rather than committing that file. Keep RLS enabled.
 Restart the application and test with fictional records in two independent
-accounts. Verify that each can read/update its own task and artwork history
-but not the other account's records. Never use confidential data in examples.
+accounts. Verify that each can read and update its own tasks and read/append its own
+artwork history, but not the other account's records. Never use confidential data in examples.
 
 ## Run automated checks
 
@@ -51,7 +51,7 @@ python -m unittest discover -v
 python -m compileall -q .
 ```
 
-The GitHub workflow installs the lock and runs these checks plus a disposable
+The GitHub workflow installs the lock on Python 3.12 and 3.14 and runs these checks plus a disposable
 PostgreSQL 16 SQL isolation test. The SQL authentication stub is **CI-only**:
 it simulates identity claims and is not a Supabase authentication implementation.
 Never run it or the synthetic role test against a deployed Supabase project.

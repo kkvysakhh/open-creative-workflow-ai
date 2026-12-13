@@ -1,8 +1,8 @@
 # Open Creative Workflow AI
 
-An early-stage open-source toolkit for creative teams, designers, marketing professionals and small businesses. It combines a practical work tracker, local machine-learning classification, explainable task assignment, automated workflow reporting, artwork revision and approval management, and explainable deadline and workload alerts with human oversight.
+An early-stage open-source toolkit for creative teams, designers, marketing professionals and small businesses. It combines a practical work tracker, local machine-learning classification, explainable task assignment, automated workflow reporting, artwork revision and approval management, explainable deadline and workload alerts, and a unified local workflow assistant with human oversight.
 
-**Current release: v0.8.0 — Intelligent Deadline Management and Workflow Alerts**
+**Current release: v0.9.0 — AI-Powered Workflow Assistant**
 
 [Try the live Streamlit app](https://open-creative-workflow-ai.streamlit.app/) · [Versioned releases](https://github.com/kkvysakhh/open-creative-workflow-ai/releases) · [MIT License](LICENSE)
 
@@ -22,6 +22,7 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 | Automated workflow reporting (v0.6) | Current-state summaries, inclusive deadline windows (day/week/month/custom), status/category and team breakdowns, attention list, executive-summary text export and attention CSV export. |
 | Artwork and approval management (v0.7) | Per-task revision history, proof references, feedback, explicit human approval, final delivery references, and authenticated permanent storage. |
 | Deadline management and workflow alerts (v0.8) | Critical, High and Watch alerts, configurable deadline horizon and workload thresholds, unassigned tasks, proof-review and revision context, and a prioritized action queue. |
+| AI-Powered Workflow Assistant (v0.9) | Five predefined modes: workflow summary, attention alerts, workload warnings, new request planning, and unassigned-task review. No automatic writes. |
 
 ## Quick start: try the live app
 
@@ -32,7 +33,8 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 5. Open **Automated Workflow Reporting**, choose a deadline reference date and window, and review the summary, attention items, charts and downloads.
 6. Open **Artwork and Approval Management**, select a work request, create a revision, submit a proof filename or reference, request changes or approve, then record final delivery. Each action requires human confirmation. Artwork stages are separate from task statuses.
 7. Open **Intelligent Deadline Management and Workflow Alerts**, choose a reference date, lookahead and workload threshold, and review the severity-filtered action queue. Include current artwork review stages when available. Alerts are read-only; make any changes through the original workflow controls.
-8. For permanent task and artwork history storage, use the authenticated workspace. Guest records and in-session team profiles do not persist after the session ends.
+8. Open **AI-Powered Workflow Assistant** below the assignment module. Select a workflow question or draft a request. Review and approve any creation or assignment through the original v0.4/v0.5 controls; the assistant is read-only.
+9. For permanent task and artwork history storage, use the authenticated workspace. Guest records and in-session team profiles do not persist after the session ends.
 
 ## Technology and repository structure
 
@@ -55,6 +57,10 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 | deadline_ui.py | Streamlit alert dashboard and account-scoped artwork context |
 | test_deadline_engine.py | Deadline engine regression tests |
 | test_deadline_ui.py | Mocked scope, pagination, fallback and UI tests |
+| workflow_assistant.py | Unified local workflow question and request-planning engine |
+| workflow_assistant_ui.py | Streamlit read-only assistant and scoped artwork adapter |
+| test_workflow_assistant.py | 21 assistant engine tests |
+| test_workflow_assistant_ui.py | 15 interface and workspace isolation tests |
 | migration_v07.sql | Additive artwork events schema, RLS, grants and validation trigger |
 | test_artwork_engine.py | Artwork workflow regression tests |
 | test_artwork_ui.py | Mocked artwork interface and storage contract tests |
@@ -84,13 +90,15 @@ Never commit credentials, private data, or a service-role key. Keep row-level se
 
 Run the reproducible standard-library tests:
 
-    python -m unittest test_assignment_engine test_reporting_engine test_artwork_engine test_artwork_ui test_deadline_engine test_deadline_ui -v
+    python -m unittest test_assignment_engine test_reporting_engine test_artwork_engine test_artwork_ui test_deadline_engine test_deadline_ui test_workflow_assistant test_workflow_assistant_ui -v
 
-The 112 checks comprise 16 assignment, 18 reporting, 27 artwork engine, 5 mocked artwork interface/storage, 33 deadline engine and 13 mocked deadline UI/scope tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
+The 148 checks comprise 16 assignment, 18 reporting, 27 artwork engine, 5 mocked artwork interface/storage, 33 deadline engine, 13 mocked deadline UI/scope, 21 assistant engine and 15 mocked assistant interface/scope tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
 
 The v0.7 live verification exercised a two-revision proof, feedback, approval and delivery workflow in guest and authenticated modes. Seven confirmed artwork events were verified in the database for one fictional authenticated task. Transactional database checks with two authenticated identity contexts verified isolation, invalid transitions, anonymous denial and append-only grants; test fixtures in that transaction were rolled back. Live regression checks covered manual tasks, sample and CSV imports, classification, assignment, filters, reporting and downloads. These are functional checks, not adoption or production-load metrics.
 
 The v0.8 live verification on 13 December 2026 loaded 15 fictional tasks (5 completed, 10 open); the default alert window showed 2 Critical and 2 High alerts. Changing the lookahead and severity filter worked. A fictional guest proof submission produced a review alert. The existing authenticated workspace loaded its stored records and delivered artwork history without exposing guest records. The owner confirmed the account test. Automated scope tests passed; a fresh two-account live RLS test was not repeated for v0.8. No database migration or changes to existing RLS policies were required.
+
+The v0.9 live verification on 13 December 2026 exercised all five assistant modes with 15 fictional guest tasks (5 completed, 10 open). Summary and alert counts matched prior modules, workload threshold changes worked, and request planning and unassigned-task review produced recommendations without saving records. The authenticated workspace displayed only its stored tasks and existing artwork history rather than guest data. Unapproved creation and assignment were blocked through the existing controls; the guest dataset remained at 15 tasks. Automated isolation tests passed. A fresh two-account live RLS test was not repeated, and database configuration was unchanged.
 
 ## Security, privacy and human oversight
 
@@ -100,6 +108,7 @@ The v0.8 live verification on 13 December 2026 loaded 15 fictional tasks (5 comp
 - Reports are generated on demand from the current workspace, are read-only and are not automatically sent or scheduled. Downloaded reports can contain private task details and should be handled accordingly.
 - Artwork event storage uses account-specific RLS, ownership checks, server-generated timestamps, validated transitions and append-only grants for authenticated users. A unique sequence rejects duplicate concurrent submissions. Deleting a parent task also removes its artwork history.
 - Deadline alerts are calculated from the current authorized task snapshot. Artwork queries are restricted to the authenticated owner and visible task IDs, with validated history and a task-status fallback if unavailable. Guest history remains session-only. No alerts automatically change tasks, assign work, send messages or approve artwork.
+- The v0.9 assistant uses the current authorized task snapshot and existing scoped artwork adapter. Its widget keys are account-specific (or guest-session epoch-specific); it has no write callbacks and does not store or send assistant answers externally.
 - No real company or employee dataset, credentials, or proprietary artwork is included.
 
 ## Current limitations
@@ -109,6 +118,7 @@ The v0.8 live verification on 13 December 2026 loaded 15 fictional tasks (5 comp
 - A report date window filters existing task deadlines. It does not reconstruct historical task creation, status changes or completion events. The completion rate measures current statuses in the selected records.
 - Artwork proof and delivery references are text metadata only, not file uploads. Approval is by the signed-in workspace owner, not an independent multi-user reviewer; no automated notifications or third-party integrations are provided.
 - Deadline alerts are current, deterministic signals, not predicted completion dates, background monitoring, scheduled reminders or delivery guarantees. Workload warnings count near-deadline tasks, not hours.
+- The v0.9 assistant supports predefined workflow questions rather than arbitrary conversational AI; request and assignment plans must be reviewed and entered through the original human-approved workflows. No paid inference API is required.
 - CSV and text exports are available; visual file exports, historical analytics, permanent team profiles and automated delivery are future improvements.
 
 ## Development roadmap
@@ -121,7 +131,8 @@ The v0.8 live verification on 13 December 2026 loaded 15 fictional tasks (5 comp
 - [v0.6.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.6.0) — Automated workflow snapshot reporting and safe exports.
 - [v0.7.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.7.0) — Artwork revisions, human proof approval, delivery reference tracking and secure persistent artwork history.
 - [v0.8.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.8.0) — Intelligent deadline management and workflow alerts.
-- Next: v0.9 — AI-Powered Workflow Assistant (planned): unify existing local classification, assignment, reporting and deadline analysis with human review.
+- [v0.9.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.9.0) — AI-Powered Workflow Assistant: unified local analysis and read-only recommendations.
+- Next: v1.0 — Reproducible and reliable open-source foundation (planned). Publish a reviewed fresh-install database schema and setup guide, add repeatable CI tests, improve accessible onboarding and documentation, and conduct guest/authenticated regression and two-identity RLS checks. Keep existing live database and approval controls unchanged unless a specific migration is reviewed and approved. Release only after the readiness checks pass.
 - Future — Historical status analytics, persistent team configuration, visual exports, and accessibility improvements.
 
 ## Contributing

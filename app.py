@@ -100,7 +100,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.6")
+st.caption("Creative Work Tracker | v0.7 preview")
 
 if is_guest:
     st.info(
@@ -256,6 +256,8 @@ def save_record(task_id, assignee, status):
 
 def remove_record(task_id):
     if is_guest:
+        st.session_state.get("guest_artwork", {}).pop(str(task_id), None)
+        st.session_state["artwork_epoch"] = st.session_state.get("artwork_epoch", 0) + 1
         st.session_state.guest_tasks = [
             task
             for task in st.session_state.guest_tasks
@@ -267,6 +269,8 @@ def remove_record(task_id):
 
 def import_records(records):
     if is_guest:
+        st.session_state.pop("guest_artwork", None)
+        st.session_state["artwork_epoch"] = st.session_state.get("artwork_epoch", 0) + 1
         st.session_state.guest_tasks = records
         return
 
@@ -384,6 +388,8 @@ with st.sidebar:
             disabled=not clear_confirm
         ):
             st.session_state.guest_tasks = []
+            st.session_state.pop("guest_artwork", None)
+            st.session_state["artwork_epoch"] = st.session_state.get("artwork_epoch", 0) + 1
             st.success("Guest records cleared.")
 
 
@@ -629,6 +635,10 @@ if tasks:
 if "notice" in st.session_state:
     st.success(st.session_state.pop("notice"))
 
+
+from artwork_ui import show_artwork
+
+show_artwork(st, tasks, is_guest, user, get_client)
 
 # -----------------------------
 # Automated workflow reporting (v0.6)
@@ -931,7 +941,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.6 | MIT License"
+    "v0.7 preview | MIT License"
 )
 
 

@@ -1,8 +1,8 @@
 # Open Creative Workflow AI
 
-An early-stage open-source toolkit for creative teams, designers, marketing professionals and small businesses. It combines a practical work tracker, local machine-learning classification, explainable task assignment, and automated workflow reporting with human oversight.
+An early-stage open-source toolkit for creative teams, designers, marketing professionals and small businesses. It combines a practical work tracker, local machine-learning classification, explainable task assignment, automated workflow reporting, and artwork revision and approval management with human oversight.
 
-**Current development milestone: v0.6 — Automated Workflow Reporting**
+**Current release: v0.7 — Artwork and Approval Management**
 
 [Try the live Streamlit app](https://open-creative-workflow-ai.streamlit.app/) · [Versioned releases](https://github.com/kkvysakhh/open-creative-workflow-ai/releases) · [MIT License](LICENSE)
 
@@ -16,10 +16,11 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 | --- | --- |
 | Work management | Create, edit, assign and track tasks; categories, deadlines, priority and status. |
 | Workflow analytics | Filter work, view status/category charts, team workload and completion metrics; download CSV reports. |
-| Secure workspace | Email authentication and per-user permanent task storage using Supabase; guest records are temporary. |
+| Secure workspace | Email authentication and per-user permanent task and artwork history storage using Supabase; guest records are temporary. |
 | AI work request assistant (v0.4) | Local Naive Bayes text classifier using synthetic creative-work examples, suggested role, editable draft and required human approval before creation. |
 | Intelligent task assignment (v0.5) | Skill, availability, task-count capacity, workload and deadline-aware suggestions; explicit selection and approval before assignment. |
 | Automated workflow reporting (v0.6) | Current-state summaries, inclusive deadline windows (day/week/month/custom), status/category and team breakdowns, attention list, executive-summary text export and attention CSV export. |
+| Artwork and approval management (v0.7) | Per-task revision history, proof references, feedback, explicit human approval, final delivery references, and authenticated permanent storage. |
 
 ## Quick start: try the live app
 
@@ -28,14 +29,15 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 3. Use **Create a Work Request**, or describe work in **AI Work Request Assistant** and review and approve its suggestion.
 4. Select an unassigned Pending task in **Intelligent Task Assignment**. Review candidates, choose one and explicitly approve assignment.
 5. Open **Automated Workflow Reporting**, choose a deadline reference date and window, and review the summary, attention items, charts and downloads.
-6. For permanent task storage, use the authenticated workspace. Guest records and in-session team profiles do not persist after the session ends.
+6. Open **Artwork and Approval Management**, select a work request, create a revision, submit a proof filename or reference, request changes or approve, then record final delivery. Each action requires human confirmation. Artwork stages are separate from task statuses.
+7. For permanent task and artwork history storage, use the authenticated workspace. Guest records and in-session team profiles do not persist after the session ends.
 
 ## Technology and repository structure
 
 - Python and Streamlit: interactive user interface and workflow logic.
 - Pandas: analytics and tables.
-- Supabase: authentication and persistent task storage.
-- Python standard library: local classification, assignment and reporting engines; no external AI inference API required.
+- Supabase: authentication and persistent task and artwork history storage.
+- Python standard library: local classification, assignment, reporting and artwork state-transition engines; no external AI inference API required.
 
 | File | Purpose |
 | --- | --- |
@@ -45,6 +47,11 @@ Creative teams spend significant time organizing work requests, assigning tasks,
 | creative_classifier.py | Local Naive Bayes classification |
 | assignment_engine.py | Explainable candidate ranking |
 | reporting_engine.py | Read-only snapshot reports and export helpers |
+| artwork_engine.py | Deterministic artwork revision and approval state machine |
+| artwork_ui.py | Streamlit artwork workflow and scoped history storage |
+| migration_v07.sql | Additive artwork events schema, RLS, grants and validation trigger |
+| test_artwork_engine.py | Artwork workflow regression tests |
+| test_artwork_ui.py | Mocked artwork interface and storage contract tests |
 | test_assignment_engine.py | Assignment engine regression tests |
 | test_reporting_engine.py | Reporting engine regression tests |
 | data/sample_tasks.csv | Fictional sample work records |
@@ -58,7 +65,7 @@ Use Python 3.11 or a compatible newer version. Clone this repository and install
     cd open-creative-workflow-ai
     python -m pip install -r requirements.txt
 
-The app expects a configured Supabase project with email authentication and a tasks table with per-user row-level security. A complete standalone database migration is not yet published. If you already have a compatible project, configure local Streamlit secrets (.streamlit/secrets.toml) using placeholders below, replacing them only on your own machine:
+The app expects a configured Supabase project with email authentication and a tasks table with per-user row-level security. A complete standalone base tasks schema migration is not yet published. If you already have a compatible project, review and apply [migration_v07.sql](migration_v07.sql) once through your own Supabase SQL editor after checking backups, schema compatibility and permissions. Do not rerun it against a database where the artwork table already exists. This migration adds artwork storage without changing existing task policies. Then configure local Streamlit secrets (.streamlit/secrets.toml) using placeholders below, replacing them only on your own machine:
 
     SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
     SUPABASE_KEY = "YOUR-PUBLISHABLE-OR-ANON-KEY"
@@ -71,9 +78,11 @@ Never commit credentials, private data, or a service-role key. Keep row-level se
 
 Run the reproducible standard-library tests:
 
-    python -m unittest test_assignment_engine test_reporting_engine -v
+    python -m unittest test_assignment_engine test_reporting_engine test_artwork_engine test_artwork_ui -v
 
-The assignment suite contains 16 tests and the reporting suite contains 18 tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
+The 66 checks comprise 16 assignment, 18 reporting, 27 artwork engine and 5 mocked interface/storage tests. They use fictional inputs, including capacity limits, deadline conflicts, empty reports, inclusive dates, attention deduplication and CSV formula-injection protection. They do not measure model prediction accuracy or production usage.
+
+The v0.7 live verification exercised a two-revision proof, feedback, approval and delivery workflow in guest and authenticated modes. Seven confirmed artwork events were verified in the database for one fictional authenticated task. Transactional database checks with two authenticated identity contexts verified isolation, invalid transitions, anonymous denial and append-only grants; test fixtures in that transaction were rolled back. Live regression checks covered manual tasks, sample and CSV imports, classification, assignment, filters, reporting and downloads. These are functional checks, not adoption or production-load metrics.
 
 ## Security, privacy and human oversight
 
@@ -81,6 +90,7 @@ The assignment suite contains 16 tests and the reporting suite contains 18 tests
 - Authenticated task reads and writes use the current user's workspace and Supabase row-level security. Authentication and storage configuration are not changed by the reporting engine.
 - The local classifier recommends a category and professional role; the user reviews and approves the actual record. The assignment engine does not automatically select or save a candidate.
 - Reports are generated on demand from the current workspace, are read-only and are not automatically sent or scheduled. Downloaded reports can contain private task details and should be handled accordingly.
+- Artwork event storage uses account-specific RLS, ownership checks, server-generated timestamps, validated transitions and append-only grants for authenticated users. A unique sequence rejects duplicate concurrent submissions. Deleting a parent task also removes its artwork history.
 - No real company or employee dataset, credentials, or proprietary artwork is included.
 
 ## Current limitations
@@ -88,6 +98,7 @@ The assignment suite contains 16 tests and the reporting suite contains 18 tests
 - This is an early-stage project, not a production staffing or monitoring system. The small synthetic classifier dataset is not a validated accuracy benchmark.
 - Assignment capacity is measured in active task counts, not estimated work hours. Team profiles are session-only and recommendations need human verification.
 - A report date window filters existing task deadlines. It does not reconstruct historical task creation, status changes or completion events. The completion rate measures current statuses in the selected records.
+- Artwork proof and delivery references are text metadata only, not file uploads. Approval is by the signed-in workspace owner, not an independent multi-user reviewer; no automated notifications or third-party integrations are provided.
 - CSV and text exports are available; visual file exports, historical analytics, permanent team profiles and automated delivery are future improvements.
 
 ## Development roadmap
@@ -97,8 +108,10 @@ The assignment suite contains 16 tests and the reporting suite contains 18 tests
 - v0.3 — Supabase authentication, permanent storage and user isolation.
 - [v0.4.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.4.0) — Local task classification with human approval.
 - [v0.5.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.5.0) — Intelligent task assignment with human approval and reproducible tests.
-- v0.6 — Automated workflow snapshot reporting and safe exports.
-- Future — Artwork revision and proof tracking, historical status analytics, persistent team configuration, visual exports, and accessibility improvements.
+- [v0.6.0](https://github.com/kkvysakhh/open-creative-workflow-ai/releases/tag/v0.6.0) — Automated workflow snapshot reporting and safe exports.
+- v0.7 — Artwork revisions, human proof approval, delivery reference tracking and secure persistent artwork history.
+- Next: v0.8 — Intelligent Deadline Management and Workflow Alerts (planned).
+- Future — Historical status analytics, persistent team configuration, visual exports, and accessibility improvements.
 
 ## Contributing
 

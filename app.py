@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from datetime import date
 
@@ -101,7 +100,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.3")
+st.caption("Creative Work Tracker | v0.5")
 
 if is_guest:
     st.info(
@@ -453,6 +452,93 @@ except Exception:
 
 
 # -----------------------------
+# Intelligent task assignment (v0.5)
+# -----------------------------
+
+from assignment_engine import DEMO_PROFILES, Profile, recommend
+from hashlib import sha256
+
+
+def is_unassigned_pending(record):
+    return (
+        record.get("Status") == "Pending"
+        and str(record.get("Assigned To") or "").strip().casefold()
+        in ("", "unassigned")
+    )
+
+
+with st.expander("Intelligent Task Assignment | v0.5", expanded=True):
+    st.caption("Explainable skill, workload and deadline matching. No automatic assignment or external AI API.")
+    if is_guest:
+        st.info("Guest demo uses six fictional team profiles. Only temporary guest tasks are affected.")
+        assignment_profiles = DEMO_PROFILES
+    else:
+        st.caption("Configure your own team profiles for this session. Profiles are not stored in the database or shared with other accounts. Use matching assignee names from your work records.")
+        profile_count = st.number_input("Number of team members", min_value=1, max_value=12, value=1, step=1, key="v05_profile_count")
+        assignment_profiles = []
+        for i in range(int(profile_count)):
+            st.markdown(f"**Team member {i + 1}**")
+            cols = st.columns(2)
+            profile_name = cols[0].text_input("Name", max_chars=80, key=f"v05_name_{i}").strip()
+            profile_skills = cols[1].multiselect("Skills", CATEGORIES[:-1], key=f"v05_skills_{i}")
+            profile_capacity = cols[0].number_input("Maximum active tasks", min_value=1, max_value=100, value=4, step=1, key=f"v05_capacity_{i}")
+            profile_available = cols[1].checkbox("Available", value=True, key=f"v05_available_{i}")
+            if profile_name and profile_name.casefold() != "unassigned" and profile_skills:
+                assignment_profiles.append(Profile(profile_name, tuple(profile_skills), int(profile_capacity), profile_available))
+        if not assignment_profiles:
+            st.info("Enter at least one team member name and skill to receive recommendations.")
+
+    st.caption("Capacity counts unfinished tasks, not hours or actual delivery guarantees. Urgent requests require no active deadline conflicts. Review human availability before approving.")
+    if assignment_profiles:
+        st.dataframe([{"Team member": p.name, "Skills": ", ".join(p.skills), "Capacity": p.capacity, "Available": p.available} for p in assignment_profiles], hide_index=True)
+
+    pending = [t for t in tasks if is_unassigned_pending(t)]
+    if not pending:
+        st.info("Create an unassigned Pending work request to receive an assignment recommendation. You can use the manual form above or the AI Work Request Assistant further down.")
+    elif assignment_profiles:
+        pending_by_id = {t["ID"]: t for t in pending}
+        assignment_id = st.selectbox("Choose unassigned Pending work", [None] + list(pending_by_id), format_func=lambda i: "Choose a work request" if i is None else str(pending_by_id[i]["Work"]), key="v05_work")
+        if assignment_id is not None:
+            assignment_task = pending_by_id[assignment_id]
+            try:
+                assignment_deadline = date.fromisoformat(str(assignment_task["Deadline"]))
+                recommendation = recommend(assignment_task["Category"], assignment_deadline, assignment_task["Priority"], assignment_profiles, tasks)
+            except (ValueError, TypeError):
+                st.warning("Check that the task has a supported category and valid deadline, and that profile names are unique.")
+            else:
+                st.write("Category:", assignment_task["Category"], "| Deadline:", str(assignment_deadline), "| Priority:", assignment_task["Priority"])
+                st.caption(recommendation["message"])
+                candidates = recommendation["ranked"]
+                if candidates:
+                    st.success("Recommended: " + candidates[0]["name"])
+                    st.dataframe([{"Candidate": r["name"], "Active": r["active"], "Capacity": r["capacity"], "Free slots": r["free_slots"], "Due by deadline": r["due_by_deadline"], "Unknown deadlines": r["unknown_deadlines"]} for r in candidates], hide_index=True)
+                    # A changed task, candidate list or profile configuration resets approval.
+                    review_key = sha256(repr((assignment_task, assignment_profiles, recommendation)).encode()).hexdigest()[:20]
+                    with st.form("v05_approval_" + review_key, clear_on_submit=True):
+                        chosen = st.selectbox("Select candidate to assign", [""] + [r["name"] for r in candidates], format_func=lambda name: name or "Choose a candidate")
+                        assignment_approved = st.checkbox("I have reviewed and approve this assignment.")
+                        if st.form_submit_button("Approve and Assign Work"):
+                            if not assignment_approved or not chosen:
+                                st.warning("Choose a candidate and confirm human approval. No assignment was made.")
+                            else:
+                                try:
+                                    fresh_tasks = read_records()
+                                    current = next((t for t in fresh_tasks if t["ID"] == assignment_id), None)
+                                    fresh = recommend(assignment_task["Category"], assignment_deadline, assignment_task["Priority"], assignment_profiles, fresh_tasks)
+                                    if current != assignment_task or not is_unassigned_pending(current) or fresh != recommendation or chosen not in [r["name"] for r in fresh["ranked"]]:
+                                        st.warning("Task or availability changed. Review the updated recommendation before assigning.")
+                                    else:
+                                        save_record(assignment_id, chosen, "Assigned")
+                                        st.session_state.notice = "Human-approved assignment saved successfully."
+                                        st.rerun()
+                                except Exception:
+                                    st.error("Unable to save the assignment. Please review and try again.")
+                if recommendation["excluded"]:
+                    st.markdown("**Why other candidates were excluded**")
+                    st.dataframe(recommendation["excluded"], hide_index=True)
+
+
+# -----------------------------
 # Update and delete work
 # -----------------------------
 
@@ -771,7 +857,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.3 | MIT License"
+    "v0.5 | MIT License"
 )
 
 

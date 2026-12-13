@@ -24,7 +24,7 @@ multidict==7.2.1
 narwhals==2.31.0
 numpy==2.5.5
 packaging==26.4
-pandas==2.2.3
+pandas==3.1.2
 pillow==13.0.0
 postgrest==2.34.1
 propcache==0.5.4
@@ -37,7 +37,6 @@ pydeck==0.9.4
 PyJWT==2.15.1
 python-dateutil==4.0.0
 python-multipart==0.0.34
-pytz==2026.6
 realtime==2.34.1
 referencing==0.37.0
 requests==2.34.2

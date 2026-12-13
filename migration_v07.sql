@@ -64,7 +64,7 @@ begin
     when old_stage='Approved' and new.action='record_delivery' then 'Delivered'
     else null end;
   if next_stage is null or new.stage <> next_stage
-    or new.revision <> old_revision + case when new.action='create_revision' then 1 else 0 end
+    or new.revision <> old_revision + (case when new.action='create_revision' then 1 else 0 end)
     or new.confirmed is distinct from true then raise exception 'Invalid artwork transition'; end if;
   if new.action='request_changes' and new.note !~ '[^[:space:]]' then raise exception 'Feedback required'; end if;
   if new.action in ('submit_proof','record_delivery') and new.reference !~ '[^[:space:]]' then raise exception 'Reference required'; end if;

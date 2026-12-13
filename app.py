@@ -74,14 +74,29 @@ if "guest_tasks" not in st.session_state:
     st.session_state.guest_tasks = []
 
 
+
 try:
     user = get_user()
 except Exception as error:
+    import traceback
+    from pathlib import Path
+
     st.error("Database connection unavailable.")
     st.warning(
-        f"Diagnostic error type: {type(error).__name__}"
+        f"Error type: {type(error).__name__}"
     )
+
+    frames = traceback.extract_tb(error.__traceback__)
+
+    for frame in frames:
+        st.code(
+            f"{Path(frame.filename).name} | "
+            f"Line {frame.lineno} | "
+            f"Function: {frame.name}"
+        )
+
     st.stop()
+
 
 
 if user is None and not st.session_state.guest_mode:

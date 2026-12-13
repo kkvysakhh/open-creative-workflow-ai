@@ -100,7 +100,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.8 preview")
+st.caption("Creative Work Tracker | v0.9 preview")
 
 if is_guest:
     st.info(
@@ -544,6 +544,11 @@ with st.expander("Intelligent Task Assignment | v0.5", expanded=True):
                     st.dataframe(recommendation["excluded"], hide_index=True)
 
 
+from workflow_assistant_ui import show_workflow_assistant
+
+show_workflow_assistant(st, tasks, is_guest, user, get_client, assignment_profiles)
+
+
 # -----------------------------
 # Update and delete work
 # -----------------------------
@@ -945,7 +950,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.8 preview | MIT License"
+    "v0.9 preview | MIT License"
 )
 
 

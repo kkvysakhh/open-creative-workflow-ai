@@ -100,7 +100,7 @@ if user is None and not st.session_state.guest_mode:
 is_guest = user is None
 
 st.title("Open Creative Workflow AI")
-st.caption("Creative Work Tracker | v0.7 preview")
+st.caption("Creative Work Tracker | v0.8 preview")
 
 if is_guest:
     st.info(
@@ -640,6 +640,10 @@ from artwork_ui import show_artwork
 
 show_artwork(st, tasks, is_guest, user, get_client)
 
+from deadline_ui import show_deadline_alerts
+
+show_deadline_alerts(st, tasks, is_guest, user, get_client)
+
 # -----------------------------
 # Automated workflow reporting (v0.6)
 # -----------------------------
@@ -941,7 +945,7 @@ st.divider()
 
 st.caption(
     "Open Creative Workflow AI | "
-    "v0.7 preview | MIT License"
+    "v0.8 preview | MIT License"
 )
 
 

@@ -75,27 +75,22 @@ if "guest_tasks" not in st.session_state:
 
 
 
+
 try:
     user = get_user()
 except Exception as error:
-    import traceback
-    from pathlib import Path
-
     st.error("Database connection unavailable.")
-    st.warning(
-        f"Error type: {type(error).__name__}"
-    )
+    st.warning(f"Error type: {type(error).__name__}")
 
-    frames = traceback.extract_tb(error.__traceback__)
+    attribute = getattr(error, "name", None)
+    obj = getattr(error, "obj", None)
 
-    for frame in frames:
-        st.code(
-            f"{Path(frame.filename).name} | "
-            f"Line {frame.lineno} | "
-            f"Function: {frame.name}"
-        )
+    if isinstance(attribute, str) and attribute.isidentifier():
+        st.code(f"Missing attribute: {attribute}")
 
+    st.code(f"Object type: {type(obj).__name__}")
     st.stop()
+
 
 
 

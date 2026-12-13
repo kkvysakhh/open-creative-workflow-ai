@@ -773,3 +773,56 @@ st.caption(
     "Open Creative Workflow AI | "
     "v0.3 | MIT License"
 )
+
+
+# v0.4 local AI assistant: suggestions never write to storage.
+from creative_classifier import suggest
+
+with st.expander("AI Work Request Assistant | v0.4", expanded=True):
+    st.caption("Local text classification. Review all suggestions before saving. No external AI API is used.")
+    description = st.text_area("Describe the work you need", max_chars=1000, key="ai_description")
+    if st.button("Analyze Work Request", key="ai_analyze"):
+        try:
+            result = suggest(description)
+            st.session_state.ai_draft = (description, result)
+            st.session_state.ai_revision = st.session_state.get("ai_revision", 0) + 1
+        except ValueError as error:
+            st.session_state.pop("ai_draft", None)
+            st.warning(str(error))
+
+    draft = st.session_state.get("ai_draft")
+    if draft and draft[0] != description:
+        st.session_state.pop("ai_draft", None)
+        draft = None
+    if draft:
+        original, result = draft
+        revision = st.session_state.ai_revision
+        st.write("Recommended category:", result["category"])
+        st.write("Recommended professional role:", result["role"])
+        st.caption("Matched terms: " + (", ".join(result["matched_terms"]) or "None; review manually"))
+        st.caption("Priority defaults to Medium; the model does not predict urgency.")
+        with st.form(f"ai_review_{revision}"):
+            reviewed_work = st.text_area("Review work description", value=original, max_chars=1000)
+            reviewed_category = st.selectbox("Review category", CATEGORIES, index=CATEGORIES.index(result["category"]))
+            reviewed_assignee = st.text_input("Assign to (optional; human selection)")
+            reviewed_deadline = st.date_input("Review deadline")
+            reviewed_priority = st.selectbox("Review priority", PRIORITIES, index=1)
+            approved = st.checkbox("I have reviewed and approve creating this work request.")
+            submitted = st.form_submit_button("Approve and Create Work")
+            if submitted:
+                if not approved:
+                    st.warning("Human approval is required. No work was created.")
+                elif not reviewed_work.strip():
+                    st.warning("Enter a work description.")
+                else:
+                    try:
+                        add_record(reviewed_work, reviewed_category, reviewed_assignee, reviewed_deadline, reviewed_priority)
+                    except Exception:
+                        st.error("Unable to save the work record.")
+                    else:
+                        st.session_state.pop("ai_draft", None)
+                        st.session_state.notice = "Approved AI-assisted work added successfully."
+                        st.rerun()
+        if st.button("Discard AI Draft", key="ai_discard"):
+            st.session_state.pop("ai_draft", None)
+            st.rerun()
